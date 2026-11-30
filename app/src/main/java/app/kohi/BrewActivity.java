@@ -116,7 +116,7 @@ public class BrewActivity extends Activity {
         body.addView(compass.view, compassLp);
         words = Form.labeled(this, body, "Or say it in a word", Ui.field(this, "e.g. lemony, watery, dry"));
         words.addTextChangedListener(Form.after(() -> {
-            String[] found = Compass.lookup(Form.val(words));
+            String[] found = Taste.lookup(Form.val(words));
             if (found[0].isEmpty() && found[1].isEmpty()) return;
             if (!found[0].isEmpty()) taste = found[0];
             if (!found[1].isEmpty()) strength = found[1];
@@ -125,7 +125,7 @@ public class BrewActivity extends Activity {
         advice = Ui.bold(this, "", 16);
         advice.setPadding(0, Ui.dp(this, 10), 0, 0);
         body.addView(advice, Ui.wide());
-        foot = Ui.italic(this, Compass.FOOTNOTE, 14);
+        foot = Ui.italic(this, Taste.FOOTNOTE, 14);
         foot.setPadding(0, Ui.dp(this, 6), 0, 0);
         body.addView(foot, Ui.wide());
 
@@ -182,7 +182,7 @@ public class BrewActivity extends Activity {
         String next = Advice.next(probe);
         advice.setText(next.isEmpty() ? "" : "Next time: " + next);
         advice.setVisibility(next.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-        foot.setText(probe.method.equals(Methods.ESPRESSO.name) ? Compass.ESPRESSO_NOTE : Compass.FOOTNOTE);
+        foot.setText(probe.method.equals(Methods.ESPRESSO.name) ? Taste.ESPRESSO_NOTE : Taste.FOOTNOTE);
     }
 
     private void setMakeRecipe(boolean on) {

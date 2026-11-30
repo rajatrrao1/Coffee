@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+// Shared with the Two Tone launcher: the same file is in both apps (package app.kohi),
+// so its coffee section works exactly like this app. Change both copies together.
 /**
  * How a coffee was brewed. A coffee's usual recipe is one of these (without date or rating),
  * and every brew you log is another, with its date, its rating and what you noticed.

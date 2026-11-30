@@ -1,52 +1,66 @@
-# Music Wheel
+# 珈 Coffee
 
-The music player from the Two Tone launcher, as an app of its own, so it works with any launcher.
-Personal, non-commercial. Same look (black on white, UNSCII 16 / UNSCII 8) and the same player:
-click wheel with sound and optional vibration, songs / artists / albums / playlists, find,
-album pages with dithered covers, scrubbing, shuffle, repeat, sleep timer, music-folder setting,
-Bluetooth / headset / notification controls, and it picks up where you left off.
+A coffee bean log for the Mudita Kompakt, in the style of the tea app: each bag you
+drink, where it is from, its altitude, and how you brew it (water temperature, grind,
+dose, ratio, time).
 
-It installs as its own app (`com.hmj.musicwheel`), so it sits beside the launcher and never replaces it.
-Playlists are shared with the Two Tone launcher (1.8 or later): make or change a playlist in either and it appears in the other. "Where you left off" stays per app.
+- **Add from a link.** Press **+ Add**, paste the coffee's page and press **Fetch**,
+  or share the page from the browser and pick **Add to Coffee**. The app reads the
+  name, roaster, origin, region, altitude, process, variety, producer, roast and
+  tasting notes it can find, fills only empty fields, and tells you what the page
+  did not say. Check the fields before saving.
+- **Your brew** sits at the top of each coffee's screen, for reading at the kettle.
+  Choose the method (espresso, pour-over, AeroPress, French press, moka pot, cold brew)
+  and the form shows what that method needs: for espresso the coffee in, the yield in
+  the cup and the shot time; for pour-over the bloom and the pours; for cold brew the
+  steep time in hours, and so on. Coffee, ratio and yield stay in step: 17 g at 1:2
+  fills in 34 g.
+- **Brew log**: press **+ Log a brew** on a coffee each time you make it. It starts
+  from your last brew, dated today; change what you did differently, rate it and add a
+  note. The coffee's screen lists your brews by day, newest first; tap one to see or
+  change it. The first brew also dates the day the bag was opened.
+- **The bag**: its size and price, the day you opened it and the day it ran out.
+  Each coffee shows how long the bag lasted and about how many grams a day you drank.
+  **Add another bag of this coffee** starts a fresh bag with the same details.
+- **Filter** by roast, or show finished bags. **Search** looks through everything.
+- **More** shows how much coffee you bought this year and in all, what it cost, how
+  long a bag lasts on average and how much you drink a day.
+- **Backup folder**: choose a folder once (under More) and the app keeps
+  `coffee-beans.json` there, updated after every change, so your beans survive even
+  removing the app. It can also bring beans in from that file, or send the list as text.
 
-## Getting the APK (same way as the launcher)
+## Brews from Two Tone
 
-1. Make a new GitHub repository (for example `MusicWheel`) and upload everything in this folder,
-   keeping the folder layout (including the hidden `.github` folder).
-2. Open the repository's **Actions** tab. The build starts by itself on every push to `main`
-   (or press "Run workflow"). It takes a few minutes.
-3. When it is green, open **Releases** and download `musicwheel.apk`
-   (or add the repository to Obtainium to get updates).
-4. Install it, open it, and allow access to audio files when asked.
+The Two Tone launcher writes the brews it logs to `coffee-brews.json` in the backup folder.
+Coffee reads that file (it never writes it) whenever the app opens, or from More, and adds
+each brew to its coffee's log: matched by `beanId`, else by `beanName`; `date` sets the day,
+`time` the time of day. In `coffee-beans.json` such a brew has the id `tt-<its Two Tone id>`,
+`"source": "Two Tone"` and `"sourceId": "<its Two Tone id>"`, so Two Tone can tell which of
+its brews Coffee already has. A brew you change in Coffee keeps your change; a brew you
+delete in Coffee is not brought in again.
 
-To make it your player: in your launcher, set the music shortcut or home-screen row to
-"Music Wheel".
+Everything stays on the phone. The only network use is fetching a page you asked for.
 
-## What's different from the launcher's music section
+## Two Tone
 
-- Opens as a normal app; "back" at the top level closes it.
-- Settings has only the music settings (click sound, vibration, folder, shuffle, repeat, sleep timer).
-- No launcher features: home screen, status bar, other sections.
-- Volume keys stay volume keys.
+Coffee shares its beans and brews with the Two Tone launcher directly, as Music Wheel and Two
+Tone share playlists: Two Tone reads and saves through Coffee's link (`app.kohi.share`), so
+there is one coffee log in both apps, with nothing to sync. Only apps signed with the Coffee
+or the Two Tone key may use the link (see `res/values/partners.xml`). Two Tone's coffee section
+uses the same code as Coffee for the brew methods, the advice and the taste compass: `Bean`,
+`Brew`, `Methods`, `Advice` and `Taste` are in both repositories (package `app.kohi`); change
+both copies together.
 
-## Controls and settings
+Install the newest Coffee before the newest Two Tone, so Android lets Two Tone use the link.
 
-- **Scroll with** (music settings): *touchwheel* (default), *touch* (swipe up or down to turn a whole
-  page, like a Kindle; the wheel only shows on the now-playing page) or *both*.
-- **Artists** open to their albums. Hold an album or an artist for: play, shuffle, play next, add to
-  queue, add all to a playlist, go to artist, delete.
-- **Hold the wheel's middle** (or hold a row) on a song: add to queue, play next, add to playlist,
-  go to artist, go to album, delete song. On now playing, holding the middle scrubs.
-- **Queue:** the "queue" row on the first page; tap to jump, hold to remove or clear what's next.
-- **Fast turning** skips by letter and shows the letter in a box. Turning pages quickly does the same.
-- **Wheel sensitivity:** low, normal, high, very high.
-- **Gapless playback** (on by default).
-- **Clean refresh** against E-ink ghosting: after other apps, and every 10 or 5 page turns.
-- Going back returns you to the row you left.
-- Nothing animates: pages flip with no scrolling animation, no end-of-list glow, no window transitions.
+## Building
 
-## Playlist folders and icon
+GitHub builds it: every change pushed to this repository runs `.github/workflows/build.yml`,
+which publishes `coffee.apk` as the latest release:
 
-- In **playlists**, choose **+ new folder** to make a folder (for example "run"). Open it to make playlists inside it, rename it, or delete it (its playlists move back to the main list).
-- Open any playlist and choose **move to folder** to put it in a folder or take it out. The add-to-playlist pages open folders too.
-- The app icon is the click wheel (it also has a themed single-colour version on Android 13+).
+    https://github.com/<you>/<repo>/releases/latest/download/coffee.apk
+
+On a computer with the Android SDK and Gradle 8.9: `gradle assembleRelease`.
+
+The signing key in `signing/` is there so every build installs over the previous one
+without losing your beans. It is only for this personal app.

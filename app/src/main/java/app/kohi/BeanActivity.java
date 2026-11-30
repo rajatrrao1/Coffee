@@ -221,7 +221,7 @@ public class BeanActivity extends Activity {
         }
         // Where the last brews landed on the taste compass, the latest one filled in.
         java.util.List<Brew> recent = b.brews.subList(0, Math.min(10, b.brews.size()));
-        int[][] counts = Compass.counts(recent);
+        int[][] counts = Taste.counts(recent);
         int noted = 0;
         for (int[] row : counts) for (int n : row) noted += n;
         if (noted >= 2) {
@@ -294,7 +294,7 @@ public class BeanActivity extends Activity {
         String how = Bean.joinDots(Methods.amounts(r), Methods.show(r.time, m.timeUnit),
                 m.hasTemp ? r.tempLabel() : "", r.grind.isEmpty() ? "" : "grind " + r.grind);
         if (!how.isEmpty()) card.addView(Ui.oneLine(Ui.text(this, how, 15)), Ui.wide());
-        String felt = Compass.describe(r.taste, r.strength);
+        String felt = Taste.describe(r.taste, r.strength);
         if (!felt.isEmpty()) card.addView(Ui.oneLine(Ui.bold(this, felt, 15)), Ui.wide());
         if (!r.notes.isEmpty()) card.addView(Ui.oneLine(Ui.italic(this, r.notes, 15)), Ui.wide());
         return card;

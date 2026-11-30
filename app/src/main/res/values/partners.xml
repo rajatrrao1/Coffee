@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SHA-256 of the certificates allowed to use Coffee's direct link (see AndroidManifest):
+         this app's own key (signing/kohi.keystore) and the Two Tone launcher's (twotone.keystore). -->
+    <string-array name="coffee_partners" translatable="false">
+        <item>67763B49B57540075672DF265149BAD880C8C42F841DFD6791F8D24D53896210</item>
+        <item>2E4F10F069CC617042C066B526E8A2D089C8964967B4F4C1CBF786B58CCA9CC3</item>
+    </string-array>
+</resources>

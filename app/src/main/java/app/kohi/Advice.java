@@ -1,15 +1,17 @@
 package app.kohi;
 
+// Shared with the Two Tone launcher: the same file is in both apps (package app.kohi),
+// so its coffee section works exactly like this app. Change both copies together.
 /**
  * One plain suggestion for the next brew, from where it landed on the taste compass and how long
  * it took. Sour usually means too little was drawn out of the coffee, bitter too much; weak or
  * strong is about how much coffee went in for the water. Same rules as the iPhone app.
  */
-final class Advice {
+public final class Advice {
 
     private Advice() {}
 
-    static String next(Brew b) {
+    public static String next(Brew b) {
         if (b.method.equals(Methods.ESPRESSO.name)) return espresso(b);
         StringBuilder out = new StringBuilder();
         switch (b.taste) {
@@ -137,7 +139,7 @@ final class Advice {
     }
 
     /** "2:45" → 165; "28" → 28 (seconds); null when there is no time. */
-    static Double seconds(String s) {
+    public static Double seconds(String s) {
         String t = s == null ? "" : s.trim();
         String[] parts = t.split(":");
         if (parts.length == 2) {

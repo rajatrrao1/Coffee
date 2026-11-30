@@ -18,6 +18,8 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+// Shared with the Two Tone launcher: the same file is in both apps (package app.kohi),
+// so its coffee section works exactly like this app. Change both copies together.
 /** One coffee: what the roaster says about it, and how you brew it. */
 public final class Bean {
 
@@ -72,7 +74,7 @@ public final class Bean {
         return tempOf(temp);
     }
 
-    static String tempOf(String temp) {
+    public static String tempOf(String temp) {
         String t = temp == null ? "" : temp.trim();
         if (t.isEmpty()) return "";
         if (t.matches("[0-9.,\\s–-]+")) return t + " °C";
@@ -91,7 +93,7 @@ public final class Bean {
         return ratioOf(dose, water);
     }
 
-    static String ratioOf(String dose, String water) {
+    public static String ratioOf(String dose, String water) {
         double d = firstNumber(dose), w = firstNumber(water);
         if (d <= 0 || w <= 0) return "";
         return "1:" + Methods.number(w / d);
@@ -99,7 +101,7 @@ public final class Bean {
 
     private static final Pattern NUMBER = Pattern.compile("(\\d+(?:[.,]\\d+)?)");
 
-    static double firstNumber(String s) {
+    public static double firstNumber(String s) {
         Matcher m = NUMBER.matcher(s == null ? "" : s);
         if (!m.find()) return 0;
         try {
@@ -116,7 +118,7 @@ public final class Bean {
         finished = day > 0;
     }
 
-    static LocalDate date(long millis) {
+    public static LocalDate date(long millis) {
         return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
@@ -177,7 +179,7 @@ public final class Bean {
         return starsOf(rating);
     }
 
-    static String starsOf(int rating) {
+    public static String starsOf(int rating) {
         if (rating <= 0) return "";
         StringBuilder b = new StringBuilder();
         for (int i = 1; i <= 5; i++) b.append(i <= rating ? '★' : '☆');
@@ -259,7 +261,7 @@ public final class Bean {
         return joinDots(origin, altitude, roaster);
     }
 
-    static String joinDots(String... parts) {
+    public static String joinDots(String... parts) {
         List<String> keep = new ArrayList<>();
         for (String p : parts) if (p != null && !p.trim().isEmpty()) keep.add(p.trim());
         return String.join(" · ", keep);

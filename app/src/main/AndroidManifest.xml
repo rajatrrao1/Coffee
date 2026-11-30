@@ -1,54 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Music Wheel and Two Tone share playlists. Only apps signed with the same key
-         may use this, so nothing else on the phone can read or change them. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The direct link with the Two Tone launcher: only apps signed with your Coffee key or
+         your Two Tone key (the certificates listed in coffee_partners) may read your coffee
+         or save brews in it. -->
     <permission
-        android:name="com.hmj.twotone.permission.SHARE_MUSIC"
-        android:protectionLevel="signature" />
-    <uses-permission android:name="com.hmj.twotone.permission.SHARE_MUSIC" />
-
-    <!-- Read the songs already on the phone -->
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <!-- Keeps music playing with the screen off, with Bluetooth / lock-screen controls -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- The vibration setting for the click wheel -->
-    <uses-permission android:name="android.permission.VIBRATE" />
-
-    <queries>
-        <package android:name="com.hmj.twotone" />
-    </queries>
+        android:name="app.kohi.permission.SHARE_COFFEE"
+        android:knownCerts="@array/coffee_partners"
+        android:protectionLevel="signature|knownSigner" />
 
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:theme="@style/Theme.TwoTone">
+        android:label="Coffee"
+        android:supportsRtl="true"
+        android:theme="@style/Eink">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".music.MusicService"
+        <activity
+            android:name=".BeanActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".MoreActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".BrewActivity"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-        <provider
-            android:name=".music.PlaylistProvider"
-            android:authorities="${applicationId}.playlists"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- Shows up as "Add to Coffee" when you share a page from the browser. -->
+        <activity
+            android:name=".EditActivity"
             android:exported="true"
-            android:permission="com.hmj.twotone.permission.SHARE_MUSIC" />
+            android:label="Add to Coffee"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name=".CoffeeProvider"
+            android:authorities="app.kohi.share"
+            android:exported="true"
+            android:permission="app.kohi.permission.SHARE_COFFEE" />
     </application>
 </manifest>
