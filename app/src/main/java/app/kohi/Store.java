@@ -172,7 +172,9 @@ public final class Store {
             JSONArray arr = new JSONArray(text);
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
-                if (o != null) list.add(Bean.fromJson(o));
+                if (o == null) continue;
+                // One coffee that can't be read must not take the others with it.
+                try { list.add(Bean.fromJson(o)); } catch (RuntimeException skip) { }
             }
         } catch (IOException | JSONException e) {
             // A damaged file: start empty rather than crash. The old file stays on disk

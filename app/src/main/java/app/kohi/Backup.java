@@ -143,6 +143,12 @@ public final class Backup {
     public static synchronized void saveNow(Context c) throws Exception {
         Uri tree = folder(c);
         if (tree == null) throw new IllegalStateException("No folder is chosen yet.");
+        // Never replace a copy that has coffees with an empty list: an empty app (after
+        // reinstalling, say) would otherwise wipe the very backup it should be restored from.
+        if (Store.all(c).isEmpty()) {
+            note(c, "Nothing to save yet, so the copy in the folder was left as it is.");
+            return;
+        }
         try {
             byte[] data = Store.exportJson(c).getBytes(StandardCharsets.UTF_8);
             ContentResolver cr = c.getContentResolver();
@@ -168,6 +174,33 @@ public final class Backup {
 
     private static void note(Context c, String error) {
         prefs(c).edit().putString(KEY_ERROR, error).apply();
+    }
+
+    /** The coffees in the folder's copy, as text, or null if there is no readable copy. */
+    public static String readCopy(Context c) {
+        Uri tree = folder(c);
+        if (tree == null) return null;
+        try {
+            Uri file = find(c.getContentResolver(), tree, FILE_NAME);
+            if (file == null) return null;
+            try (java.io.InputStream in = c.getContentResolver().openInputStream(file)) {
+                return in == null ? null : Store.readAll(in);
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** How many coffees the folder's copy holds (0 if none or unreadable). */
+    public static int countIn(String json) {
+        if (json == null) return 0;
+        try {
+            String t = json.trim();
+            org.json.JSONArray arr = t.startsWith("[") ? new org.json.JSONArray(t) : new org.json.JSONObject(t).getJSONArray("beans");
+            return arr.length();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** The file with this name directly in the chosen folder, or null. */

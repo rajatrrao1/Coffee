@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
             }
         }
 
+        if (all.isEmpty()) offerRestore();
         if (sections == 0) {
             String msg = all.isEmpty()
                     ? "No beans yet.\n\nPress + Add and paste the link to a coffee's page, "
@@ -154,6 +155,34 @@ public class MainActivity extends Activity {
         int n = all.size();
         int origins = Store.originCount(this);
         count.setText(n + (n == 1 ? " bean" : " beans") + " · " + origins + (origins == 1 ? " origin" : " origins"));
+    }
+
+    /**
+     * The app is empty but the backup folder has coffees (after reinstalling, or if the app's own
+     * file was damaged): offer to bring them all back in one tap.
+     */
+    private void offerRestore() {
+        if (Backup.folder(this) == null) return;
+        new Thread(() -> {
+            String json = Backup.readCopy(getApplicationContext());
+            int n = Backup.countIn(json);
+            if (n == 0) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || !Store.all(this).isEmpty()) return;
+                TextView restore = Ui.pill(this, "Bring back " + n + (n == 1 ? " coffee" : " coffees") + " from the backup", true, 17);
+                restore.setOnClickListener(v -> {
+                    try {
+                        Store.importJson(this, json);
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(this, "The backup couldn't be read.", android.widget.Toast.LENGTH_LONG).show();
+                    }
+                    render();
+                });
+                LinearLayout.LayoutParams lp = Ui.wide();
+                lp.topMargin = Ui.dp(this, 16);
+                list.addView(restore, 0, lp);
+            });
+        }, "restore").start();
     }
 
     private void section(String title, List<Bean> beans) {
