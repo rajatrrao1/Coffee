@@ -28,7 +28,7 @@ public class EditActivity extends Activity {
     private EditText url, name, roaster, origin, region, altitude, process, variety, producer, notes;
     private EditText myNotes, bag, price;
     private BrewForm recipe;
-    private DateField opened, finished;
+    private DateField roasted, opened, finished;
     private TextView status, fetchButton;
     private ScrollView scroll;
 
@@ -128,6 +128,7 @@ public class EditActivity extends Activity {
         price = Ui.field(this, "10,90");
         price.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         pair(body, "Bag size (g)", bag, "Price (€)", price);
+        roasted = new DateField(this, body, "Roasted on (from the bag)", true);
         opened = new DateField(this, body, "Opened", true);
         finished = new DateField(this, body, "Finished", true);
 
@@ -230,6 +231,7 @@ public class EditActivity extends Activity {
         myNotes.setText(bean.myNotes);
         bag.setText(bean.bag);
         price.setText(bean.price);
+        roasted.set(bean.roasted);
         opened.set(bean.opened);
         finished.set(bean.finishedOn);
         setRoast(bean.roast);
@@ -257,6 +259,7 @@ public class EditActivity extends Activity {
         bean.myNotes = val(myNotes);
         bean.bag = val(bag);
         bean.price = val(price);
+        bean.roasted = roasted.value;
         bean.opened = opened.value;
         bean.setFinished(finished.value);
         bean.roast = roast;
@@ -271,6 +274,7 @@ public class EditActivity extends Activity {
         }
         s.append(recipe.snapshot()).append('\u0001');
         return s.append(roast).append('\u0001').append(rating).append('\u0001')
+                .append(roasted.value).append('\u0001')
                 .append(opened.value).append('\u0001').append(finished.value).toString();
     }
 

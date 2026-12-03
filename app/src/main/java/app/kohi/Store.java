@@ -90,7 +90,10 @@ public final class Store {
         return root.toString(2);
     }
 
-    /** Brings beans in from a backup. A bean already here (same id) is replaced. */
+    /**
+     * Brings beans in from a backup, from this phone or the iPhone app (same format). A coffee
+     * already here (same id) takes whichever copy was changed last, keeping the brews of both.
+     */
     public static synchronized int importJson(Context c, String json) throws JSONException {
         String t = json.trim();
         JSONArray arr = t.startsWith("[") ? new JSONArray(t) : new JSONObject(t).getJSONArray("beans");
@@ -102,8 +105,21 @@ public final class Store {
             Bean b = Bean.fromJson(o);
             boolean replaced = false;
             for (int j = 0; j < list.size(); j++) {
-                if (list.get(j).id.equals(b.id)) {
-                    list.set(j, b);
+                Bean mine = list.get(j);
+                if (mine.id.equals(b.id)) {
+                    // The same coffee on both phones: the one changed last wins, and brews
+                    // logged on either phone are all kept.
+                    Bean keep = b.updated >= mine.updated ? b : mine;
+                    Bean other = keep == b ? mine : b;
+                    for (Brew x : other.brews) {
+                        boolean have = false;
+                        for (Brew y : keep.brews) if (y.id.equals(x.id)) { have = true; break; }
+                        if (!have) keep.brews.add(x);
+                    }
+                    keep.brews.sort((x, y) -> Long.compare(y.at, x.at));
+                    if (keep.roasted <= 0) keep.roasted = other.roasted;
+                    if (keep.photo.isEmpty()) keep.photo = other.photo;
+                    list.set(j, keep);
                     replaced = true;
                     break;
                 }

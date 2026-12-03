@@ -139,6 +139,10 @@ public class MoreActivity extends Activity {
         body.addView(Ui.text(this, "Coffee keeps a copy of all your beans as "
                 + Backup.FILE_NAME + " in a folder you choose. The copy stays there even if "
                 + "the app is removed, and Bring beans in from a file reads it back.", 16), Ui.wide());
+        body.addView(Ui.text(this, "From the iPhone: copy its " + Backup.FILE_NAME + " to this phone and "
+                + "choose Bring beans in from a file. Coffees on both phones keep the copy changed last, "
+                + "with the brews from both. To see the bag photos too, copy the iPhone's "
+                + Backup.PHOTOS + " folder into the folder above.", 16), Ui.gapBelow(this, Ui.wide(), 0));
 
         Uri folder = Backup.folder(this);
         LinearLayout box = Ui.column(this);
@@ -279,7 +283,7 @@ public class MoreActivity extends Activity {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in == null) throw new java.io.IOException("no file");
                 int n = Store.importJson(this, Store.readAll(in));
-                toast("Brought in " + n + (n == 1 ? " bean." : " beans."));
+                toast("Brought in " + n + (n == 1 ? " coffee." : " coffees."));
             } catch (Exception e) {
                 toast("That file is not a Coffee backup.");
             }

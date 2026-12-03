@@ -62,6 +62,36 @@ public final class Backup {
     }
 
     /** The folder's name as the phone shows it, e.g. "Documents". */
+    /** The iPhone app keeps bag photos in coffee-photos/ beside its backup. */
+    public static final String PHOTOS = "coffee-photos";
+
+    /**
+     * A bag photo from the iPhone, if its coffee-photos folder was copied into the backup folder.
+     * Returns null when there is no folder, no such photo, or it can't be read.
+     */
+    public static android.graphics.Bitmap photo(Context c, String name, int maxWidth) {
+        Uri tree = folder(c);
+        if (tree == null || name == null || name.isEmpty() || name.contains("/")) return null;
+        try {
+            String root = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            Uri doc = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, root + "/" + PHOTOS + "/" + name);
+            android.graphics.BitmapFactory.Options size = new android.graphics.BitmapFactory.Options();
+            size.inJustDecodeBounds = true;
+            try (java.io.InputStream in = c.getContentResolver().openInputStream(doc)) {
+                android.graphics.BitmapFactory.decodeStream(in, null, size);
+            }
+            if (size.outWidth <= 0) return null;
+            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+            opts.inSampleSize = 1;
+            while (size.outWidth / (opts.inSampleSize * 2) >= maxWidth) opts.inSampleSize *= 2;
+            try (java.io.InputStream in = c.getContentResolver().openInputStream(doc)) {
+                return android.graphics.BitmapFactory.decodeStream(in, null, opts);
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static String folderName(Context c) {
         Uri tree = folder(c);
         if (tree == null) return "";

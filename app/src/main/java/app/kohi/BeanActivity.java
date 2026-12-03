@@ -62,7 +62,27 @@ public class BeanActivity extends Activity {
         if (!b.roast.isEmpty()) tags.addView(Ui.badge(this, b.roast + " roast", false, false), Ui.wrap());
         if (b.untried()) tags.addView(Ui.badge(this, "Untried", false, true), gap());
         if (b.finished) tags.addView(Ui.badge(this, "Finished", true, false), gap());
+        if (b.roastAge() >= 0 && !b.finished) {
+            // The same "Day 12" badge as on the iPhone: solid while in its window.
+            tags.addView(Ui.badge(this, "Day " + b.roastAge(), "in its window".equals(b.freshness()),
+                    !"in its window".equals(b.freshness())), gap());
+        }
         if (tags.getChildCount() > 0) body.addView(tags, Ui.wide());
+
+        // The bag photo, when it came from the iPhone with its coffee-photos folder.
+        if (!b.photo.isEmpty()) {
+            android.graphics.Bitmap pic = Backup.photo(this, b.photo, getResources().getDisplayMetrics().widthPixels);
+            if (pic != null) {
+                android.widget.ImageView img = new android.widget.ImageView(this);
+                img.setImageBitmap(pic);
+                img.setAdjustViewBounds(true);
+                img.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                img.setMaxHeight(Ui.dp(this, 220));
+                LinearLayout.LayoutParams lp = Ui.wide();
+                lp.topMargin = Ui.dp(this, 12);
+                body.addView(img, lp);
+            }
+        }
 
         TextView log = Ui.pill(this, "+ Log a brew", true, 17);
         log.setOnClickListener(v -> openBrew(b, null));
@@ -86,6 +106,7 @@ public class BeanActivity extends Activity {
         body.addView(Ui.header(this, "The bag"), Ui.wide());
         int bagLines = 0;
         bagLines += line(body, "Bag", b.bagLabel());
+        bagLines += line(body, "Roasted", b.roastedLabel());
         bagLines += line(body, "Opened", b.opened > 0 ? Store.day(b.opened) : "");
         bagLines += line(body, "Finished", b.finishedOn > 0 ? Store.day(b.finishedOn) : "");
         bagLines += line(body, b.finishedOn > 0 ? "Lasted" : "Open for", b.lasted());
