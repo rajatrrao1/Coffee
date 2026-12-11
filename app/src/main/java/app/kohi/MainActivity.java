@@ -94,9 +94,12 @@ public class MainActivity extends Activity {
         foot.setPadding(pad, Ui.dp(this, 8), pad, Ui.dp(this, 8));
         count = Ui.oneLine(Ui.text(this, "", 15));
         foot.addView(count, Ui.weight(1));
+        TextView profile = Ui.pill(this, "Profile", false, 16);
+        profile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
+        foot.addView(profile, Ui.gapLeft(this, Ui.wrap(), 8));
         TextView more = Ui.pill(this, "More", false, 16);
         more.setOnClickListener(v -> startActivity(new Intent(this, MoreActivity.class)));
-        foot.addView(more, Ui.wrap());
+        foot.addView(more, Ui.gapLeft(this, Ui.wrap(), 8));
         TextView add = Ui.pill(this, "+ Add", true, 16);
         add.setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
         foot.addView(add, Ui.gapLeft(this, Ui.wrap(), 8));
@@ -153,8 +156,7 @@ public class MainActivity extends Activity {
         }
 
         int n = all.size();
-        int origins = Store.originCount(this);
-        count.setText(n + (n == 1 ? " bean" : " beans") + " · " + origins + (origins == 1 ? " origin" : " origins"));
+        count.setText(n + (n == 1 ? " bean" : " beans"));   // origins and the rest: Profile
     }
 
     /**

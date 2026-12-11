@@ -22,6 +22,11 @@ dose, ratio, time).
 - **The bag**: its size and price, the day you opened it and the day it ran out.
   Each coffee shows how long the bag lasted and about how many grams a day you drank.
   **Add another bag of this coffee** starts a fresh bag with the same details.
+- **Profile**: after 5 different coffees (more bags of one coffee count once), a profile of
+  your taste: where your coffee grows (countries, continents, altitude), your flavours from the
+  roasters' tasting notes (fruity, floral, sweet, nutty…), what you drink against what you like
+  (from your ratings), process, roast and variety, how you brew and where your cups land on the
+  taste compass, a one-line summary, and what to try next. Worked out on the phone.
 - **Filter** by roast, or show finished bags. **Search** looks through everything.
 - **More** shows how much coffee you bought this year and in all, what it cost, how
   long a bag lasts on average and how much you drink a day.

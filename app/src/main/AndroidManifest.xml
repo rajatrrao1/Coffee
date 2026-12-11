@@ -37,6 +37,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ProfileActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".BrewActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize|stateHidden" />
