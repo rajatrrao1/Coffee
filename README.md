@@ -9,14 +9,19 @@ dose, ratio, time).
   name, roaster, origin, region, altitude, process, variety, producer, roast and
   tasting notes it can find, fills only empty fields, and tells you what the page
   did not say. Check the fields before saving.
-- **Your brew** sits at the top of each coffee's screen, for reading at the kettle.
-  Choose the method (espresso, pour-over, AeroPress, French press, moka pot, cold brew)
+- **Getting around**: three tabs at the bottom, Beans · Profile · Settings. The volume keys
+  turn the page on every screen (Settings can switch that off). No animations, for e-ink.
+- **A coffee's screen** has the coffee's name at the top, then sections you open and close:
+  My recipe and Brews start open, The bag and The bean start closed and show a one-line summary.
+  The app remembers which you keep open. **+ Log a brew** stays at the bottom of the screen.
+- **Your recipe** sits at the top of each coffee's screen, for reading at the kettle.
+  Choose the method from a grid of tiles (espresso, pour-over, AeroPress, French press, moka pot, cold brew)
   and the form shows what that method needs: for espresso the coffee in, the yield in
   the cup and the shot time; for pour-over the bloom and the pours; for cold brew the
   steep time in hours, and so on. Coffee, ratio and yield stay in step: 17 g at 1:2
   fills in 34 g.
 - **Brew log**: press **+ Log a brew** on a coffee each time you make it. It starts
-  from your last brew, dated today; change what you did differently, rate it and add a
+  from your last brew, dated today; change what you did differently, tap the stars and add a
   note. The coffee's screen lists your brews by day, newest first; tap one to see or
   change it. The first brew also dates the day the bag was opened.
 - **The bag**: its size and price, the day you opened it and the day it ran out.
@@ -27,17 +32,21 @@ dose, ratio, time).
   roasters' tasting notes (fruity, floral, sweet, nutty…), what you drink against what you like
   (from your ratings), process, roast and variety, how you brew and where your cups land on the
   taste compass, a one-line summary, and what to try next. Worked out on the phone.
-- **Filter** by roast, or show finished bags. **Search** looks through everything.
-- **More** shows how much coffee you bought this year and in all, what it cost, how
-  long a bag lasts on average and how much you drink a day.
-- **Backup folder**: choose a folder once (under More) and the app keeps
+  The Profile tab also shows how much coffee you bought this year and in all, what it cost,
+  how long a bag lasts on average and how much you drink a day.
+- **Filter** by roast, and tick Show finished bags to see those too. **Search** looks through
+  everything.
+- **The look**: one black button per screen for the main thing to do; square tiles to choose;
+  checkboxes for on and off; rows ending in › go somewhere (↗ leaves the app); Delete is dashed,
+  at the very end, and always asks first.
+- **Backup folder**: choose a folder once (Settings › Backup) and the app keeps
   `coffee-beans.json` there, updated after every change, so your beans survive even
   removing the app. It can also bring beans in from that file, or send the list as text.
 
 ## Brews from Two Tone
 
 The Two Tone launcher writes the brews it logs to `coffee-brews.json` in the backup folder.
-Coffee reads that file (it never writes it) whenever the app opens, or from More, and adds
+Coffee reads that file (it never writes it) whenever the app opens, or from Settings › Two Tone, and adds
 each brew to its coffee's log: matched by `beanId`, else by `beanName`; `date` sets the day,
 `time` the time of day. In `coffee-beans.json` such a brew has the id `tt-<its Two Tone id>`,
 `"source": "Two Tone"` and `"sourceId": "<its Two Tone id>"`, so Two Tone can tell which of

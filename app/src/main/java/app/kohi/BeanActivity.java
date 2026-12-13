@@ -1,16 +1,16 @@
 package app.kohi;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-public class BeanActivity extends Activity {
+public class BeanActivity extends EinkActivity {
 
     private String id;
 
@@ -35,6 +35,18 @@ public class BeanActivity extends Activity {
         });
     }
 
+    // Which sections are open is remembered across coffees: recipe and brews open, the rest closed.
+    private boolean isOpen(String key, boolean dflt) {
+        return getSharedPreferences("ui", MODE_PRIVATE).getBoolean("fold." + key, dflt);
+    }
+
+    private void toggle(Bean b, String key, boolean dflt) {
+        getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("fold." + key, !isOpen(key, dflt)).apply();
+        int y = pager == null ? 0 : pager.getScrollY();
+        build(b);
+        pager.post(() -> pager.scrollTo(0, y));
+    }
+
     private void build(Bean b) {
         int pad = Ui.dp(this, 16);
         LinearLayout root = Ui.column(this);
@@ -42,19 +54,20 @@ public class BeanActivity extends Activity {
 
         TextView back = Ui.pill(this, "‹ Back", false, 16);
         back.setOnClickListener(v -> finish());
-        TextView edit = Ui.pill(this, "Edit", true, 16);
+        TextView edit = Ui.pill(this, "Edit", false, 16);
         edit.setOnClickListener(v -> {
             Intent i = new Intent(this, EditActivity.class);
             i.putExtra("id", b.id);
             startActivity(i);
         });
-        root.addView(Ui.topBar(this, back, "", edit), Ui.wide());
+        root.addView(Ui.topBar(this, back, b.name.isEmpty() ? "Unnamed" : b.name, edit), Ui.wide());
         root.addView(Ui.rule(this));
 
         LinearLayout body = Ui.column(this);
         body.setPadding(pad, Ui.dp(this, 12), pad, Ui.dp(this, 24));
 
-        body.addView(Ui.bold(this, b.name.isEmpty() ? "Unnamed" : b.name, 26), Ui.wide());
+        // The full name again, unshortened, with the roaster under it.
+        body.addView(Ui.bold(this, b.name.isEmpty() ? "Unnamed" : b.name, 24), Ui.wide());
         if (!b.roaster.isEmpty()) body.addView(Ui.text(this, b.roaster, 17), Ui.wide());
 
         LinearLayout tags = Ui.row(this);
@@ -84,100 +97,143 @@ public class BeanActivity extends Activity {
             }
         }
 
-        TextView log = Ui.pill(this, "+ Log a brew", true, 17);
-        log.setOnClickListener(v -> openBrew(b, null));
-        LinearLayout.LayoutParams logLp = Ui.wide();
-        logLp.topMargin = Ui.dp(this, 14);
-        body.addView(log, logLp);
-
-        // Your usual recipe: what you read at the kettle.
-        body.addView(Ui.header(this, "My recipe"), Ui.wide());
+        // My recipe: what you read at the kettle.
         Brew recipe = b.recipe();
-        if (recipe.empty()) {
-            body.addView(Ui.italic(this, "No usual recipe yet. Press Edit to write one down, or "
-                    + "log a brew and choose Also make this my usual recipe.", 16), Ui.wide());
+        boolean recipeOpen = isOpen("recipe", true);
+        String recipeSum = recipe.empty() ? "None yet"
+                : Bean.joinDots(recipe.brewer.isEmpty() ? recipe.method : recipe.brewer, Methods.amounts(recipe));
+        body.addView(Ui.fold(this, "My recipe", recipeSum, recipeOpen, v -> toggle(b, "recipe", true)), Ui.wide());
+        if (recipeOpen) {
+            if (recipe.empty()) {
+                body.addView(Ui.italic(this, "No usual recipe yet. Write one down, or log a brew and "
+                        + "tick Also make this my usual recipe.", 16), Ui.wide());
+            } else {
+                showBrew(body, recipe);
+            }
+            body.addView(Ui.navRow(this, recipe.empty() ? "Write down a recipe" : "Change the recipe", "", false, v -> {
+                Intent i = new Intent(this, EditActivity.class);
+                i.putExtra("id", b.id);
+                i.putExtra("at", "recipe");
+                startActivity(i);
+            }), Ui.wide());
+        }
+        body.addView(Ui.rule(this));
+
+        // Brews.
+        boolean brewsOpen = isOpen("brews", true);
+        String brewsSum;
+        if (b.brews.isEmpty()) {
+            brewsSum = "None yet";
         } else {
-            showBrew(body, recipe);
+            double avg = b.averageRating();
+            brewsSum = Bean.joinDots(b.brews.size() + (b.brews.size() == 1 ? " brew" : " brews"),
+                    "last " + dayTitle(Bean.date(b.brews.get(0).at), java.time.LocalDate.now()).toLowerCase(),
+                    avg > 0 ? "average " + String.format(java.util.Locale.getDefault(), "%.1f", avg) + " ★" : "");
         }
+        body.addView(Ui.fold(this, "Brews (" + b.brews.size() + ")", brewsSum, brewsOpen,
+                v -> toggle(b, "brews", true)), Ui.wide());
+        if (brewsOpen) brews(body, b);
+        body.addView(Ui.rule(this));
 
-        brews(body, b);
-
-        // The bag: how much, when it was opened and finished, how long it lasted.
-        body.addView(Ui.header(this, "The bag"), Ui.wide());
-        int bagLines = 0;
-        bagLines += line(body, "Bag", b.bagLabel());
-        bagLines += line(body, "Roasted", b.roastedLabel());
-        bagLines += line(body, "Opened", b.opened > 0 ? Store.day(b.opened) : "");
-        bagLines += line(body, "Finished", b.finishedOn > 0 ? Store.day(b.finishedOn) : "");
-        bagLines += line(body, b.finishedOn > 0 ? "Lasted" : "Open for", b.lasted());
-        if (bagLines == 0) {
-            body.addView(Ui.italic(this, "Press Opened the bag today when you start it, and Mark "
-                    + "the bag as finished when it runs out.", 16), Ui.wide());
+        // The bag: how much, when it was opened and finished, how long it lasted, and its buttons.
+        boolean bagOpen = isOpen("bag", false);
+        String bagSum = Bean.joinDots(Bean.grams(b.bag),
+                b.finished ? "finished" : b.opened > 0 ? "opened " + Store.day(b.opened) : "not opened yet",
+                b.lasted());
+        body.addView(Ui.fold(this, "The bag", bagSum, bagOpen, v -> toggle(b, "bag", false)), Ui.wide());
+        if (bagOpen) {
+            int bagLines = 0;
+            bagLines += line(body, "Bag", b.bagLabel());
+            bagLines += line(body, "Roasted", b.roastedLabel());
+            bagLines += line(body, "Opened", b.opened > 0 ? Store.day(b.opened) : "");
+            bagLines += line(body, "Finished", b.finishedOn > 0 ? Store.day(b.finishedOn) : "");
+            bagLines += line(body, b.finishedOn > 0 ? "Lasted" : "Open for", b.lasted());
+            if (bagLines == 0) {
+                body.addView(Ui.italic(this, "Press Opened the bag today when you start it, and Mark "
+                        + "the bag as finished when it runs out.", 16), Ui.wide());
+            }
+            LinearLayout bagButtons = Ui.column(this);
+            bagButtons.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
+            if (b.opened <= 0 && !b.finished) {
+                TextView open = Ui.pill(this, "Opened the bag today", false, 16);
+                open.setOnClickListener(v -> {
+                    b.opened = Bean.today();
+                    Store.save(this, b);
+                    build(b);
+                });
+                bagButtons.addView(open, Ui.gapBelow(this, Ui.wide(), 10));
+            }
+            TextView done = Ui.pill(this, b.finished ? "Not finished after all" : "Mark the bag as finished", false, 16);
+            done.setOnClickListener(v -> {
+                b.setFinished(b.finished ? 0 : Bean.today());
+                Store.save(this, b);
+                build(b);
+            });
+            bagButtons.addView(done, Ui.gapBelow(this, Ui.wide(), 10));
+            TextView again = Ui.pill(this, "Add another bag of this coffee", false, 16);
+            again.setOnClickListener(v -> {
+                Bean next = b.anotherBag();
+                Store.save(this, next);
+                Toast.makeText(this, "Added a new bag. Its dates start empty.", Toast.LENGTH_LONG).show();
+                Intent i = new Intent(this, BeanActivity.class);
+                i.putExtra("id", next.id);
+                startActivity(i);
+                finish();
+            });
+            bagButtons.addView(again, Ui.wide());
+            body.addView(bagButtons, Ui.wide());
         }
+        body.addView(Ui.rule(this));
 
-        body.addView(Ui.header(this, "The bean"), Ui.wide());
-        int shown = 0;
-        shown += line(body, "Origin", b.origin);
-        shown += line(body, "Region", b.region);
-        shown += line(body, "Altitude", b.altitude);
-        shown += line(body, "Process", b.process);
-        shown += line(body, "Variety", b.variety);
-        shown += line(body, "Producer", b.producer);
-        if (shown == 0) body.addView(Ui.italic(this, "No details yet.", 16), Ui.wide());
+        // The bean.
+        boolean beanOpen = isOpen("bean", false);
+        String beanSum = Bean.joinDots(b.origin, b.process, b.altitude);
+        body.addView(Ui.fold(this, "The bean", beanSum.isEmpty() ? "No details yet" : beanSum, beanOpen,
+                v -> toggle(b, "bean", false)), Ui.wide());
+        if (beanOpen) {
+            int shown = 0;
+            shown += line(body, "Origin", b.origin);
+            shown += line(body, "Region", b.region);
+            shown += line(body, "Altitude", b.altitude);
+            shown += line(body, "Process", b.process);
+            shown += line(body, "Variety", b.variety);
+            shown += line(body, "Producer", b.producer);
+            if (shown == 0) body.addView(Ui.italic(this, "No details yet.", 16), Ui.wide());
+        }
+        body.addView(Ui.rule(this));
 
+        // Notes: short, so they stay open.
         if (!b.notes.isEmpty()) {
             body.addView(Ui.header(this, "Tasting notes"), Ui.wide());
             body.addView(Ui.italic(this, b.notes, 18), Ui.wide());
         }
-
         if (b.rating > 0 || !b.myNotes.isEmpty()) {
             body.addView(Ui.header(this, "My notes"), Ui.wide());
             if (b.rating > 0) body.addView(Ui.text(this, b.stars(), 22), Ui.wide());
             if (!b.myNotes.isEmpty()) body.addView(Ui.text(this, b.myNotes, 17), Ui.wide());
         }
 
-        // Actions.
-        LinearLayout actions = Ui.column(this);
-        actions.setPadding(0, Ui.dp(this, 22), 0, 0);
         if (!b.url.isEmpty()) {
-            TextView open = Ui.pill(this, "Open the roaster's page", false, 16);
-            open.setOnClickListener(v -> {
+            View space = new View(this);
+            body.addView(space, new LinearLayout.LayoutParams(1, Ui.dp(this, 12)));
+            body.addView(Ui.navRow(this, "Roaster's page", PageReader.host(b.url), true, v -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(b.url)));
                 } catch (ActivityNotFoundException e) {
                     Toast.makeText(this, "No browser on this phone.", Toast.LENGTH_LONG).show();
                 }
-            });
-            actions.addView(open, Ui.gapBelow(this, Ui.wide(), 10));
+            }), Ui.wide());
         }
-        if (b.opened <= 0 && !b.finished) {
-            TextView open = Ui.pill(this, "Opened the bag today", true, 16);
-            open.setOnClickListener(v -> {
-                b.opened = Bean.today();
-                Store.save(this, b);
-                build(b);
-            });
-            actions.addView(open, Ui.gapBelow(this, Ui.wide(), 10));
-        }
-        TextView done = Ui.pill(this, b.finished ? "Not finished after all" : "Mark the bag as finished", false, 16);
-        done.setOnClickListener(v -> {
-            b.setFinished(b.finished ? 0 : Bean.today());
-            Store.save(this, b);
-            build(b);
-        });
-        actions.addView(done, Ui.gapBelow(this, Ui.wide(), 10));
-        TextView again = Ui.pill(this, "Add another bag of this coffee", false, 16);
-        again.setOnClickListener(v -> {
-            Bean next = b.anotherBag();
-            Store.save(this, next);
-            Toast.makeText(this, "Added a new bag. Its dates start empty.", Toast.LENGTH_LONG).show();
-            Intent i = new Intent(this, BeanActivity.class);
-            i.putExtra("id", next.id);
-            startActivity(i);
-            finish();
-        });
-        actions.addView(again, Ui.gapBelow(this, Ui.wide(), 10));
-        TextView delete = Ui.pill(this, "Delete", false, 16);
+
+        TextView saved = Ui.text(this, "Added " + Store.day(b.added)
+                + (b.url.isEmpty() ? "" : " from " + PageReader.host(b.url)), 14);
+        saved.setPadding(0, Ui.dp(this, 16), 0, 0);
+        body.addView(saved, Ui.wide());
+
+        // Delete: alone at the end, dashed, and it asks first.
+        View apart = new View(this);
+        body.addView(apart, new LinearLayout.LayoutParams(1, Ui.dp(this, 32)));
+        TextView delete = Ui.danger(this, "Delete this coffee");
         delete.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Delete " + (b.name.isEmpty() ? "this coffee" : b.name) + "?")
                 .setMessage("It is removed from this phone. A backup file you saved keeps it.")
@@ -187,15 +243,20 @@ public class BeanActivity extends Activity {
                 })
                 .setNegativeButton("Keep", null)
                 .show());
-        actions.addView(delete, Ui.wide());
-        body.addView(actions, Ui.wide());
+        body.addView(delete, Ui.wide());
 
-        TextView saved = Ui.text(this, "Added " + Store.day(b.added)
-                + (b.url.isEmpty() ? "" : " from " + PageReader.host(b.url)), 14);
-        saved.setPadding(0, Ui.dp(this, 16), 0, 0);
-        body.addView(saved, Ui.wide());
+        pager = Ui.scroller(this, body);
+        root.addView(pager, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
 
-        root.addView(Ui.scroller(this, body), new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
+        // The one black button, always in reach under the page.
+        root.addView(Ui.rule(this));
+        LinearLayout foot = Ui.column(this);
+        foot.setPadding(pad, Ui.dp(this, 10), pad, Ui.dp(this, 10));
+        TextView log = Ui.pill(this, "+ Log a brew", true, 17);
+        log.setMinHeight(Ui.dp(this, 48));
+        log.setOnClickListener(v -> openBrew(b, null));
+        foot.addView(log, Ui.wide());
+        root.addView(foot, Ui.wide());
         setContentView(root);
     }
 
@@ -223,16 +284,10 @@ public class BeanActivity extends Activity {
 
     /** Brews grouped by day, newest first; each opens to show everything about it. */
     private void brews(LinearLayout body, Bean b) {
-        body.addView(Ui.header(this, "Brews (" + b.brews.size() + ")"), Ui.wide());
         if (b.brews.isEmpty()) {
             body.addView(Ui.italic(this, "Each time you make this coffee, press + Log a brew. "
                     + "Your brews show here by date, with how you rated each one.", 16), Ui.wide());
             return;
-        }
-        double avg = b.averageRating();
-        if (avg > 0) {
-            body.addView(Ui.text(this, "Average " + Bean.starsOf((int) Math.round(avg)) + "  "
-                    + String.format(java.util.Locale.getDefault(), "%.1f", avg), 16), Ui.wide());
         }
         String next = Advice.next(b.brews.get(0));
         if (!next.isEmpty()) {
