@@ -1,6 +1,5 @@
 package app.kohi;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -8,7 +7,6 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -17,16 +15,16 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends Activity {
+public class MainActivity extends EinkActivity {
 
-    private static final String[] FILTERS = {"All", "Light", "Medium", "Dark", "Finished"};
+    private static final String[] ROASTS = {"All", "Light", "Medium", "Dark"};
 
     private String filter = "All";
+    private boolean showFinished = false;
     private EditText search;
     private LinearLayout list;
     private ScrollView scroll;
     private TextView count;
-    private final List<TextView> chips = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle state) {
@@ -36,16 +34,24 @@ public class MainActivity extends Activity {
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Ui.PAPER);
 
-        // Mark and search, as in the tea app.
+        // Title bar: the mark, "Beans" and how many, and + Add: the one black button here.
         LinearLayout top = Ui.row(this);
-        top.setPadding(pad, Ui.dp(this, 10), pad, Ui.dp(this, 8));
-        // The same two beans as the app icon.
-        ImageView mark = new ImageView(this);
+        top.setPadding(pad, Ui.dp(this, 10), pad, Ui.dp(this, 6));
+        ImageView mark = new ImageView(this);   // the same two beans as the app icon
         mark.setImageResource(R.drawable.mark);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mark.setContentDescription("Coffee");
-        top.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
+        top.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        top.addView(Ui.bold(this, "Beans", 24), Ui.gapLeft(this, Ui.wrap(), 10));
+        count = Ui.oneLine(Ui.text(this, "", 15));
+        top.addView(count, Ui.gapLeft(this, Ui.weight(1), 8));
+        TextView add = Ui.pill(this, "+ Add", true, 16);
+        add.setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
+        top.addView(add, Ui.gapLeft(this, Ui.wrap(), 8));
+        root.addView(top, Ui.wide());
 
+        LinearLayout controls = Ui.column(this);
+        controls.setPadding(pad, Ui.dp(this, 4), pad, Ui.dp(this, 2));
         search = Ui.field(this, "Search name, origin, taste");
         search.setBackground(Ui.box(this, false, 1.5f, 999, false));
         search.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
@@ -54,56 +60,32 @@ public class MainActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) { render(); }
         });
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1f);
-        searchLp.leftMargin = Ui.dp(this, 10);
-        top.addView(search, searchLp);
-        root.addView(top, Ui.wide());
+        controls.addView(search, new LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(this, 44)));
 
-        // Filter chips.
-        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
-        chipScroll.setHorizontalScrollBarEnabled(false);
-        chipScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout chipRow = Ui.row(this);
-        chipRow.setPadding(pad, 0, pad, Ui.dp(this, 10));
-        for (String f : FILTERS) {
-            TextView chip = Ui.pill(this, f, f.equals(filter), 17);
-            chip.setOnClickListener(v -> {
-                filter = f;
-                for (TextView t : chips) Ui.setPill(this, t, t.getText().toString().equals(filter));
-                render();
-                scroll.scrollTo(0, 0);
-            });
-            chips.add(chip);
-            LinearLayout.LayoutParams lp = Ui.wrap();
-            lp.rightMargin = Ui.dp(this, 8);
-            chipRow.addView(chip, lp);
-        }
-        chipScroll.addView(chipRow);
-        root.addView(chipScroll, Ui.wide());
+        // Roast: square segments, so it reads as "this changes what's shown", not as a button.
+        LinearLayout roast = Ui.segments(this, ROASTS, filter, ROASTS.length, false, v -> {
+            filter = v;
+            render();
+            scroll.scrollTo(0, 0);
+        });
+        LinearLayout.LayoutParams segLp = Ui.wide();
+        segLp.topMargin = Ui.dp(this, 10);
+        controls.addView(roast, segLp);
+        // Finished is about the bag, not the roast: its own checkbox.
+        controls.addView(Ui.check(this, "Show finished bags", showFinished, on -> {
+            showFinished = on;
+            render();
+        }), Ui.wide());
+        root.addView(controls, Ui.wide());
         root.addView(Ui.rule(this));
 
         // The list.
         list = Ui.column(this);
         list.setPadding(pad, 0, pad, Ui.dp(this, 16));
         scroll = Ui.scroller(this, list);
+        pager = scroll;
         root.addView(scroll, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
-        root.addView(Ui.rule(this));
-
-        // Footer.
-        LinearLayout foot = Ui.row(this);
-        foot.setPadding(pad, Ui.dp(this, 8), pad, Ui.dp(this, 8));
-        count = Ui.oneLine(Ui.text(this, "", 15));
-        foot.addView(count, Ui.weight(1));
-        TextView profile = Ui.pill(this, "Profile", false, 16);
-        profile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
-        foot.addView(profile, Ui.gapLeft(this, Ui.wrap(), 8));
-        TextView more = Ui.pill(this, "More", false, 16);
-        more.setOnClickListener(v -> startActivity(new Intent(this, MoreActivity.class)));
-        foot.addView(more, Ui.gapLeft(this, Ui.wrap(), 8));
-        TextView add = Ui.pill(this, "+ Add", true, 16);
-        add.setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
-        foot.addView(add, Ui.gapLeft(this, Ui.wrap(), 8));
-        root.addView(foot, Ui.wide());
+        root.addView(tabBar(BEANS), Ui.wide());
 
         setContentView(root);
     }
@@ -125,19 +107,17 @@ public class MainActivity extends Activity {
         shown.sort((a, b) -> Long.compare(b.added, a.added)); // newest bag first
 
         int sections = 0;
-        if (!filter.equals("Finished")) {
-            for (String roast : new String[]{"Light", "Medium", "Dark", ""}) {
-                if (!filter.equals("All") && !filter.equals(roast)) continue;
-                List<Bean> in = new ArrayList<>();
-                for (Bean b : shown) if (!b.finished && b.roast.equals(roast)) in.add(b);
-                if (in.isEmpty()) continue;
-                section(roast.isEmpty() ? "Other" : roast, in);
-                sections++;
-            }
-        }
-        if (filter.equals("All") || filter.equals("Finished")) {
+        for (String roast : new String[]{"Light", "Medium", "Dark", ""}) {
+            if (!filter.equals("All") && !filter.equals(roast)) continue;
             List<Bean> in = new ArrayList<>();
-            for (Bean b : shown) if (b.finished) in.add(b);
+            for (Bean b : shown) if (!b.finished && b.roast.equals(roast)) in.add(b);
+            if (in.isEmpty()) continue;
+            section(roast.isEmpty() ? "Other" : roast, in);
+            sections++;
+        }
+        if (showFinished) {
+            List<Bean> in = new ArrayList<>();
+            for (Bean b : shown) if (b.finished && (filter.equals("All") || filter.equals(b.roast))) in.add(b);
             if (!in.isEmpty()) {
                 section("Finished", in);
                 sections++;
@@ -149,14 +129,16 @@ public class MainActivity extends Activity {
             String msg = all.isEmpty()
                     ? "No beans yet.\n\nPress + Add and paste the link to a coffee's page, "
                     + "or share the page here from your browser."
+                    : !showFinished && filter.equals("All") && q.isEmpty() ? "No open bags. Tick Show finished bags to see the rest."
                     : "Nothing here matches.";
             TextView empty = Ui.text(this, msg, 17);
             empty.setPadding(0, Ui.dp(this, 24), 0, 0);
             list.addView(empty, Ui.wide());
         }
 
-        int n = all.size();
-        count.setText(n + (n == 1 ? " bean" : " beans"));   // origins and the rest: Profile
+        int open = 0;
+        for (Bean b : all) if (!b.finished) open++;
+        count.setText(open + " open");
     }
 
     /**
