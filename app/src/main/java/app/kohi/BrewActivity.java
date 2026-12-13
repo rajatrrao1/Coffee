@@ -1,8 +1,8 @@
 package app.kohi;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,7 +18,7 @@ import java.util.List;
  * Log a brew of one coffee, or open one you logged. A new brew starts from your last brew of
  * the bag (or your usual recipe), dated today, so you only change what you changed.
  */
-public class BrewActivity extends Activity {
+public class BrewActivity extends EinkActivity {
 
     private Bean bean;
     private Brew brew;
@@ -36,8 +36,7 @@ public class BrewActivity extends Activity {
     private EditText words;
     private TextView foot;
     private boolean makeRecipe = false;
-    private final List<TextView> ratingChips = new ArrayList<>();
-    private TextView recipePill;
+    private LinearLayout starsHolder;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -130,25 +129,18 @@ public class BrewActivity extends Activity {
         body.addView(foot, Ui.wide());
 
         Form.label(this, body, "Rating");
-        LinearLayout ratingRow = Ui.row(this);
-        for (int i = 1; i <= 5; i++) {
-            int value = i;
-            TextView chip = Ui.pill(this, "★ " + i, false, 16);
-            chip.setOnClickListener(v -> setRating(rating == value ? 0 : value));
-            ratingChips.add(chip);
-            ratingRow.addView(chip, Ui.gapLeft(this, Ui.wrap(), i == 1 ? 0 : 6));
-        }
-        body.addView(Form.sideways(this, ratingRow), Ui.wide());
+        starsHolder = Ui.column(this);
+        body.addView(starsHolder, Ui.wide());
         notes = Form.labeled(this, body, "Notes", Ui.area(this, "e.g. a bit sour, grind finer next time", 3));
 
         LinearLayout actions = Ui.column(this);
-        actions.setPadding(0, Ui.dp(this, 20), 0, 0);
-        recipePill = Ui.pill(this, "", false, 16);
-        recipePill.setOnClickListener(v -> setMakeRecipe(!makeRecipe));
-        actions.addView(recipePill, Ui.gapBelow(this, Ui.wide(), 10));
-        setMakeRecipe(false);
+        actions.setPadding(0, Ui.dp(this, 12), 0, 0);
+        actions.addView(Ui.check(this, "Also make this my usual recipe", false, on -> makeRecipe = on), Ui.wide());
         if (!isNew) {
-            TextView delete = Ui.pill(this, "Delete this brew", false, 16);
+            // Delete: last, apart, dashed, and it asks first.
+            View gap = new View(this);
+            actions.addView(gap, new LinearLayout.LayoutParams(1, Ui.dp(this, 28)));
+            TextView delete = Ui.danger(this, "Delete this brew");
             delete.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle("Delete this brew?")
                     .setMessage("Only this one brew of " + bean.name + " is removed.")
@@ -164,13 +156,15 @@ public class BrewActivity extends Activity {
         }
         body.addView(actions, Ui.wide());
 
-        root.addView(Ui.scroller(this, body), new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
+        pager = Ui.scroller(this, body);
+        root.addView(pager, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
         setContentView(root);
     }
 
     private void setRating(int r) {
         rating = r;
-        for (int i = 0; i < ratingChips.size(); i++) Ui.setPill(this, ratingChips.get(i), i + 1 == r);
+        starsHolder.removeAllViews();
+        starsHolder.addView(Ui.stars(this, r, v -> rating = v), Ui.wide());
     }
 
     private void showCompass() {
@@ -183,12 +177,6 @@ public class BrewActivity extends Activity {
         advice.setText(next.isEmpty() ? "" : "Next time: " + next);
         advice.setVisibility(next.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         foot.setText(probe.method.equals(Methods.ESPRESSO.name) ? Taste.ESPRESSO_NOTE : Taste.FOOTNOTE);
-    }
-
-    private void setMakeRecipe(boolean on) {
-        makeRecipe = on;
-        recipePill.setText(on ? "✓ Also my usual recipe from now on" : "Also make this my usual recipe");
-        Ui.setPill(this, recipePill, on);
     }
 
     private String snapshot() {

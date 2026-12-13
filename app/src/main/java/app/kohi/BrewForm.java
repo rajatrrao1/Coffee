@@ -24,7 +24,8 @@ final class BrewForm {
     private final Activity a;
     private final LinearLayout root;
     private final LinearLayout box;
-    private final List<TextView> methodChips = new ArrayList<>();
+    private final LinearLayout methodGrid;
+    private LinearLayout brewerGrid, ratioGrid;
     private final EditText brewer, temp, grind, dose, ratio, water, time;
     private final Map<String, String> extraValues = new LinkedHashMap<>();
     private String method = "";
@@ -34,16 +35,14 @@ final class BrewForm {
         this.a = a;
         root = Ui.column(a);
         Form.label(a, root, "Method");
-        LinearLayout methodRow = Ui.row(a);
-        for (Methods.Method m : Methods.ALL) {
-            TextView chip = Ui.pill(a, m.name, false, 16);
-            chip.setOnClickListener(v -> choose(method.equals(m.name) ? "" : m.name));
-            methodChips.add(chip);
-            methodRow.addView(chip, Ui.gapLeft(a, Ui.wrap(), methodChips.size() == 1 ? 0 : 8));
-        }
-        root.addView(Form.sideways(a, methodRow), Ui.wide());
+        // Seven methods: square tiles, three to a row, so every name fits on the narrow screen.
+        String[] names = new String[Methods.ALL.length];
+        for (int i = 0; i < names.length; i++) names[i] = Methods.ALL[i].name;
+        methodGrid = Ui.segments(a, names, "", 3, true, this::choose);
+        root.addView(methodGrid, Ui.wide());
 
         brewer = Ui.field(a, "");
+        brewer.addTextChangedListener(Form.after(() -> { if (brewerGrid != null) Ui.markSegments(a, brewerGrid, Form.val(brewer)); }));
         temp = Form.numberField(a, "");
         grind = Ui.field(a, "e.g. 22 clicks, medium-fine");
         dose = Form.numberField(a, "");
@@ -51,7 +50,7 @@ final class BrewForm {
         water = Form.numberField(a, "");
         time = Ui.field(a, "");
         dose.addTextChangedListener(Form.after(() -> { if (!syncing) doseChanged(); }));
-        ratio.addTextChangedListener(Form.after(() -> { if (!syncing) ratioChanged(); }));
+        ratio.addTextChangedListener(Form.after(() -> { if (!syncing) ratioChanged(); markRatio(); }));
         water.addTextChangedListener(Form.after(() -> { if (!syncing) waterChanged(); }));
 
         box = Ui.column(a);
@@ -106,7 +105,7 @@ final class BrewForm {
 
     private void choose(String name) {
         method = name;
-        for (TextView chip : methodChips) Ui.setPill(a, chip, chip.getText().toString().equals(name));
+        Ui.markSegments(a, methodGrid, name);
         layout(Methods.get(name));
     }
 
@@ -126,32 +125,27 @@ final class BrewForm {
 
         brewer.setHint(m.brewerHint);
         Form.labeled(a, box, m.brewerLabel, brewer);
+        brewerGrid = null;
         if (m.brewers.length > 0) {
-            LinearLayout row = Ui.row(a);
-            for (int i = 0; i < m.brewers.length; i++) {
-                String b = m.brewers[i];
-                TextView chip = Ui.pill(a, b, false, 15);
-                chip.setOnClickListener(v -> brewer.setText(b));
-                row.addView(chip, Ui.gapLeft(a, Ui.wrap(), i == 0 ? 0 : 8));
-            }
-            box.addView(Form.sideways(a, row), Ui.wide());
+            brewerGrid = Ui.segments(a, m.brewers, Form.val(brewer), Math.min(3, m.brewers.length), false,
+                    b -> brewer.setText(b));
+            LinearLayout.LayoutParams lp = Ui.wide();
+            lp.topMargin = Ui.dp(a, 8);
+            box.addView(brewerGrid, lp);
         }
 
         dose.setHint(m.doseHint);
         water.setHint(m.waterHint);
         ratio.setHint(Methods.number(Bean.firstNumber(m.waterHint) / Bean.firstNumber(m.doseHint)));
         Form.columns(a, box, new String[]{"Coffee (g)", "Ratio 1 :", m.waterLabel}, new EditText[]{dose, ratio, water});
+        ratioGrid = null;
         if (m.ratios.length > 0) {
-            LinearLayout row = Ui.row(a);
-            for (int i = 0; i < m.ratios.length; i++) {
-                String r = m.ratios[i];
-                TextView chip = Ui.pill(a, r, false, 15);
-                chip.setOnClickListener(v -> ratio.setText(r.substring(r.indexOf(':') + 1)));
-                row.addView(chip, Ui.gapLeft(a, Ui.wrap(), i == 0 ? 0 : 8));
-            }
+            ratioGrid = Ui.segments(a, m.ratios, "", m.ratios.length, false,
+                    r -> ratio.setText(r.substring(r.indexOf(':') + 1)));
             LinearLayout.LayoutParams lp = Ui.wide();
             lp.topMargin = Ui.dp(a, 8);
-            box.addView(Form.sideways(a, row), lp);
+            box.addView(ratioGrid, lp);
+            markRatio();
         }
 
         temp.setHint(m.tempHint);
@@ -194,20 +188,17 @@ final class BrewForm {
 
     private void choiceRow(Methods.Field f) {
         Form.label(a, box, f.label);
-        LinearLayout row = Ui.row(a);
-        List<TextView> chips = new ArrayList<>();
-        for (int i = 0; i < f.choices.length; i++) {
-            String c = f.choices[i];
-            TextView chip = Ui.pill(a, c, c.equals(extraValues.get(f.id)), 15);
-            chip.setOnClickListener(v -> {
-                if (c.equals(extraValues.get(f.id))) extraValues.remove(f.id);
-                else extraValues.put(f.id, c);
-                for (TextView t : chips) Ui.setPill(a, t, t.getText().toString().equals(extraValues.get(f.id)));
-            });
-            chips.add(chip);
-            row.addView(chip, Ui.gapLeft(a, Ui.wrap(), i == 0 ? 0 : 8));
-        }
-        box.addView(Form.sideways(a, row), Ui.wide());
+        String now = extraValues.get(f.id);
+        box.addView(Ui.segments(a, f.choices, now == null ? "" : now, Math.min(3, f.choices.length), true, c -> {
+            if (c.isEmpty()) extraValues.remove(f.id);
+            else extraValues.put(f.id, c);
+        }), Ui.wide());
+    }
+
+    /** Marks the ratio button that matches what is typed, if any. */
+    private void markRatio() {
+        if (ratioGrid == null) return;
+        Ui.markSegments(a, ratioGrid, "1:" + Form.val(ratio));
     }
 
     // ---- coffee, ratio and yield in step ---------------------------------------------------

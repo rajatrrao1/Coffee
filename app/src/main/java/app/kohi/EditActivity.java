@@ -1,6 +1,5 @@
 package app.kohi;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -18,7 +17,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class EditActivity extends Activity {
+public class EditActivity extends EinkActivity {
 
     private Bean bean;
     private boolean isNew;
@@ -34,8 +33,8 @@ public class EditActivity extends Activity {
 
     private String roast = "";
     private int rating = 0;
-    private final List<TextView> roastChips = new ArrayList<>();
-    private final List<TextView> ratingChips = new ArrayList<>();
+    private LinearLayout roastGrid, starsHolder;
+    private View recipeHeader;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -107,16 +106,11 @@ public class EditActivity extends Activity {
         notes = labeled(body, "Tasting notes", Ui.area(this, "e.g. green apple, cinnamon, cola", 2));
 
         label(body, "Roast");
-        LinearLayout roastRow = Ui.row(this);
-        for (String r : new String[]{"Light", "Medium", "Dark"}) {
-            TextView chip = Ui.pill(this, r, false, 16);
-            chip.setOnClickListener(v -> setRoast(roast.equals(r) ? "" : r));
-            roastChips.add(chip);
-            roastRow.addView(chip, Ui.gapLeft(this, Ui.wrap(), roastChips.size() == 1 ? 0 : 8));
-        }
-        body.addView(roastRow, Ui.wide());
+        roastGrid = Ui.segments(this, new String[]{"Light", "Medium", "Dark"}, "", 3, true, r -> roast = r);
+        body.addView(roastGrid, Ui.wide());
 
-        body.addView(Ui.header(this, "My recipe"), Ui.wide());
+        recipeHeader = Ui.header(this, "My recipe");
+        body.addView(recipeHeader, Ui.wide());
         body.addView(Ui.italic(this, "Your usual way of brewing this coffee. Each brew you log "
                 + "on the coffee's screen starts from your last one.", 15), Ui.wide());
         recipe = new BrewForm(this);
@@ -134,24 +128,18 @@ public class EditActivity extends Activity {
 
         body.addView(Ui.header(this, "My notes"), Ui.wide());
         label(body, "Rating");
-        LinearLayout ratingRow = Ui.row(this);
-        for (int i = 1; i <= 5; i++) {
-            int value = i;
-            TextView chip = Ui.pill(this, "★ " + i, false, 16);
-            chip.setOnClickListener(v -> setRating(rating == value ? 0 : value));
-            ratingChips.add(chip);
-            ratingRow.addView(chip, Ui.gapLeft(this, Ui.wrap(), i == 1 ? 0 : 6));
-        }
-        HorizontalScrollView ratingScroll = new HorizontalScrollView(this);
-        ratingScroll.setHorizontalScrollBarEnabled(false);
-        ratingScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        ratingScroll.addView(ratingRow);
-        body.addView(ratingScroll, Ui.wide());
+        starsHolder = Ui.column(this);
+        body.addView(starsHolder, Ui.wide());
         myNotes = labeled(body, "Notes", Ui.area(this, "e.g. a bit sour at 92, better at 95", 3));
 
         scroll = Ui.scroller(this, body);
+        pager = scroll;
         root.addView(scroll, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
         setContentView(root);
+        // "My recipe › Change" on a coffee's screen opens the form at the recipe.
+        if ("recipe".equals(getIntent().getStringExtra("at"))) {
+            scroll.post(() -> scroll.scrollTo(0, recipeHeader.getTop()));
+        }
     }
 
     private void label(LinearLayout body, String text) {
@@ -201,12 +189,13 @@ public class EditActivity extends Activity {
 
     private void setRoast(String r) {
         roast = r;
-        for (TextView chip : roastChips) Ui.setPill(this, chip, chip.getText().toString().equals(r));
+        Ui.markSegments(this, roastGrid, r);
     }
 
     private void setRating(int r) {
         rating = r;
-        for (int i = 0; i < ratingChips.size(); i++) Ui.setPill(this, ratingChips.get(i), i + 1 == r);
+        starsHolder.removeAllViews();
+        starsHolder.addView(Ui.stars(this, r, v -> rating = v), Ui.wide());
     }
 
     private void say(String s) {
