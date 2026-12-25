@@ -89,7 +89,7 @@ public class BrewActivity extends EinkActivity {
                     : "Filled in from your last brew. Change what you did differently.", 15), Ui.wide());
         }
         if (isNew && !bean.brews.isEmpty()) {
-            String last = Advice.next(bean.brews.get(0));
+            String last = Advice.next(bean.brews.get(0), bean);
             if (!last.isEmpty()) {
                 TextView t = Ui.bold(this, "Last time: " + last, 16);
                 t.setPadding(0, Ui.dp(this, 8), 0, 0);
@@ -171,12 +171,14 @@ public class BrewActivity extends EinkActivity {
         compass.show(taste, strength, null);
         Brew probe = new Brew();
         form.into(probe);
+        probe.id = brew.id;     // so it is compared with the shots before it, not with itself
+        probe.at = brew.at;
         probe.taste = taste;
         probe.strength = strength;
-        String next = Advice.next(probe);
+        String next = Advice.next(probe, bean);
         advice.setText(next.isEmpty() ? "" : "Next time: " + next);
         advice.setVisibility(next.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-        foot.setText(probe.method.equals(Methods.ESPRESSO.name) ? Taste.ESPRESSO_NOTE : Taste.FOOTNOTE);
+        foot.setText(Taste.note(probe));
     }
 
     private String snapshot() {

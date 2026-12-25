@@ -271,6 +271,7 @@ public class BeanActivity extends EinkActivity {
         line(body, Methods.plain(m.waterLabel), Bean.grams(r.water));
         line(body, "Ratio", r.ratio());
         line(body, Methods.plain(m.timeLabel), Methods.show(r.time, m.timeUnit));
+        line(body, "Flow", Methods.flowLabel(r));
         for (Methods.Field f : m.extras) {
             String v = r.extras.get(f.id);
             if (v != null) line(body, Methods.plain(f.label), Methods.show(v, f.unit));
@@ -289,7 +290,7 @@ public class BeanActivity extends EinkActivity {
                     + "Your brews show here by date, with how you rated each one.", 16), Ui.wide());
             return;
         }
-        String next = Advice.next(b.brews.get(0));
+        String next = Advice.next(b.brews.get(0), b);
         if (!next.isEmpty()) {
             TextView t = Ui.bold(this, "Next time: " + next, 16);
             t.setPadding(0, Ui.dp(this, 6), 0, 0);
@@ -367,7 +368,7 @@ public class BeanActivity extends EinkActivity {
         card.addView(top, Ui.wide());
 
         Methods.Method m = Methods.get(r.method);
-        String how = Bean.joinDots(Methods.amounts(r), Methods.show(r.time, m.timeUnit),
+        String how = Bean.joinDots(Methods.amounts(r), Methods.show(r.time, m.timeUnit), Methods.flowLabel(r),
                 m.hasTemp ? r.tempLabel() : "", r.grind.isEmpty() ? "" : "grind " + r.grind);
         if (!how.isEmpty()) card.addView(Ui.oneLine(Ui.text(this, how, 15)), Ui.wide());
         String felt = Taste.describe(r.taste, r.strength);
