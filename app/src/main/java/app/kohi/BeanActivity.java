@@ -272,6 +272,8 @@ public class BeanActivity extends EinkActivity {
         line(body, "Ratio", r.ratio());
         line(body, Methods.plain(m.timeLabel), Methods.show(r.time, m.timeUnit));
         line(body, "Flow", Methods.flowLabel(r));
+        double extracted = Methods.extraction(r);
+        if (extracted > 0) line(body, "Extraction", Methods.number(extracted) + "%");
         for (Methods.Field f : m.extras) {
             String v = r.extras.get(f.id);
             if (v != null) line(body, Methods.plain(f.label), Methods.show(v, f.unit));
