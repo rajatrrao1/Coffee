@@ -36,4 +36,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Coffee 1.0.${{ github.run_number }}
           files: coffee.apk
-          make_latest: true
+          # Only main becomes the latest version; other branches give a pre-release to try.
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}

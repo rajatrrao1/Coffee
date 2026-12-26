@@ -26,6 +26,7 @@ final class BrewForm {
     private final LinearLayout box;
     private final LinearLayout methodGrid;
     private LinearLayout brewerGrid, ratioGrid;
+    private TextView tip;
     private final EditText brewer, temp, grind, dose, ratio, water, time;
     private final Map<String, String> extraValues = new LinkedHashMap<>();
     private String method = "";
@@ -118,10 +119,13 @@ final class BrewForm {
         box.removeAllViews();
 
         if (!method.isEmpty() && !m.tip.isEmpty()) {
-            TextView tip = Ui.italic(a, m.tip, 15);
+            tip = Ui.italic(a, tipFor(m), 15);
             tip.setPadding(0, Ui.dp(a, 10), 0, 0);
             box.addView(tip, Ui.wide());
         }
+        // The shot style comes first: it changes how to read everything below it.
+        Methods.Field style = m.field("style");
+        if (style != null) choiceRow(style);
 
         brewer.setHint(m.brewerHint);
         Form.labeled(a, box, m.brewerLabel, brewer);
@@ -162,6 +166,7 @@ final class BrewForm {
         List<Methods.Field> fields = m.extras;
         for (int i = 0; i < fields.size(); i++) {
             Methods.Field f = fields.get(i);
+            if (f == style) continue;
             if (f.kind == Methods.CHOICE) {
                 choiceRow(f);
             } else if (f.kind == Methods.NUMBER && i + 1 < fields.size() && fields.get(i + 1).kind == Methods.NUMBER) {
@@ -192,7 +197,12 @@ final class BrewForm {
         box.addView(Ui.segments(a, f.choices, now == null ? "" : now, Math.min(3, f.choices.length), true, c -> {
             if (c.isEmpty()) extraValues.remove(f.id);
             else extraValues.put(f.id, c);
+            if (f.id.equals("style") && tip != null) tip.setText(tipFor(Methods.get(method)));
         }), Ui.wide());
+    }
+
+    private String tipFor(Methods.Method m) {
+        return m == Methods.ESPRESSO && "Soup".equals(extraValues.get("style")) ? Methods.SOUP_TIP : m.tip;
     }
 
     /** Marks the ratio button that matches what is typed, if any. */

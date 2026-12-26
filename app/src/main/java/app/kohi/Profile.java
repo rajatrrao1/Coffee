@@ -523,7 +523,7 @@ public final class Profile {
         Section s = new Section("How you brew");
         Map<String, Integer> methods = new LinkedHashMap<>();
         Map<String, List<Double>> ratios = new HashMap<>(), temps = new HashMap<>();
-        int noted = 0, sour = 0, bitter = 0, balanced = 0, weak = 0, strong = 0, brews = 0;
+        int noted = 0, sour = 0, bitter = 0, balanced = 0, weak = 0, strong = 0, brews = 0, shots = 0, soups = 0;
         for (Bean b : beans) {
             List<Brew> list = new ArrayList<>(b.brews);
             if (list.isEmpty() && !b.method.isEmpty()) list.add(b.recipe());
@@ -531,6 +531,8 @@ public final class Profile {
                 if (r.method.isEmpty()) continue;
                 brews++;
                 methods.merge(r.method, 1, Integer::sum);
+                if (r.method.equals(Methods.ESPRESSO.name)) shots++;
+                if (Methods.isSoup(r)) soups++;
                 double d = Bean.firstNumber(r.dose), w = Bean.firstNumber(r.water), t = Bean.firstNumber(r.temp);
                 if (d > 0 && w > 0) ratios.computeIfAbsent(r.method, k -> new ArrayList<>()).add(w / d);
                 if (t > 0) temps.computeIfAbsent(r.method, k -> new ArrayList<>()).add(t);
@@ -554,7 +556,8 @@ public final class Profile {
         }
         String main = sorted.get(0).getKey();
         Methods.Method m = Methods.get(main);
-        StringBuilder b = new StringBuilder("Mostly ").append(main.toLowerCase(Locale.ROOT));
+        boolean soup = main.equals(Methods.ESPRESSO.name) && soups * 2 > shots;
+        StringBuilder b = new StringBuilder("Mostly ").append(main.toLowerCase(Locale.ROOT)).append(soup ? " as soup shots" : "");
         Double r = median(ratios.get(main));
         if (r != null) b.append(", usually 1:").append(Methods.number(r));
         Double t = m.hasTemp ? median(temps.get(main)) : null;
@@ -564,7 +567,7 @@ public final class Profile {
         if (noted >= 3) {
             if (sour * 2 > noted) {
                 s.lines.add("Your cups often land sour (" + sour + " of " + noted + "): you tend to under-extract. "
-                        + (main.equals(Methods.ESPRESSO.name) ? "Try a finer grind or a longer shot." : "Try a finer grind or hotter water."));
+                        + (soup ? "Try a longer shot or hotter water." : main.equals(Methods.ESPRESSO.name) ? "Try a finer grind or a longer shot." : "Try a finer grind or hotter water."));
             } else if (bitter * 2 > noted) {
                 s.lines.add("Your cups often land bitter (" + bitter + " of " + noted + "): you tend to over-extract. "
                         + (main.equals(Methods.ESPRESSO.name) ? "Try a coarser grind or a shorter shot." : "Try a coarser grind or slightly cooler water."));

@@ -20,6 +20,17 @@ dose, ratio, time).
   the cup and the shot time; for pour-over the bloom and the pours; for cold brew the
   steep time in hours, and so on. Coffee, ratio and yield stay in step: 17 g at 1:2
   fills in 34 g.
+- **Espresso, classic or soup**: Shot style sets which advice you get. Classic aims for about 1:2
+  in 25–30 s. Soup is a coarse, fast shot with hardly any pressure, for lighter roasts: the app
+  compares each shot with the one before (same coffee and yield) and tells you to grind coarser
+  until it gets no faster, then finer until the time just starts to rise, and only then to change
+  the ratio. It shows the flow in g/s, and says so when the beans had under 7 days' rest. For this
+  the grind has to be one number ("14", "22 clicks"), where higher is coarser; time the shot from
+  the first drops and put the preinfusion in its own field.
+- **Espresso, after Cameron et al. 2020** (doi.org/10.1016/j.matt.2019.12.019): a sour shot that ran
+  long is told to grind coarser first, as the puck is probably clogged, and to lower the pressure
+  if it can. A shot that tasted right can be tried with a quarter less coffee, ground much
+  coarser. With a refractometer, fill in TDS and the app works out the extraction (17–23% is usual).
 - **Brew log**: press **+ Log a brew** on a coffee each time you make it. It starts
   from your last brew, dated today; change what you did differently, tap the stars and add a
   note. The coffee's screen lists your brews by day, newest first; tap one to see or
@@ -70,7 +81,8 @@ Install the newest Coffee before the newest Two Tone, so Android lets Two Tone u
 ## Building
 
 GitHub builds it: every change pushed to this repository runs `.github/workflows/build.yml`,
-which publishes `coffee.apk` as the latest release:
+which publishes `coffee.apk` as the latest release (from another branch than main, as a
+pre-release to try first):
 
     https://github.com/<you>/<repo>/releases/latest/download/coffee.apk
 
